@@ -702,14 +702,19 @@ void set_wifi(const char *ssid, const char *password,
  * Multiple apps can be implemented in the future.
  * That's way we already get the `name` passed.
  * Should we need multiple apps, this could be passed to a service template.
+ *
+ * The start and stop jobs are only queued (--no-block): this daemon is
+ * single-threaded, and a job that waits on ex10-at (held back at boot by
+ * the U2C firmware upgrade for minutes) would otherwise stall every other
+ * configuration callback, the network setup included.
  */
 void set_app(const char *name, bool enabled)
 {
 	if (enabled) {
 		vasystem("systemctl reset-failed metropolis-app");
-		vasystem("systemctl start metropolis-app");
+		vasystem("systemctl --no-block start metropolis-app");
 	} else {
-		vasystem("systemctl stop metropolis-app");
+		vasystem("systemctl --no-block stop metropolis-app");
 	}
 }
 
@@ -717,15 +722,16 @@ void set_app(const char *name, bool enabled)
  * The LLRP server (pulsar-llrpd) is an AT client of ex10-at: when running it
  * owns the reader's AT socket, so it must run only while ex10.mode is "llrp"
  * and be stopped in every other mode. The service is shipped disabled and
- * driven from here, the same arrangement as metropolis-app above.
+ * driven from here, the same arrangement as metropolis-app above, and its
+ * jobs are queued without waiting for the same reason.
  */
 void set_llrp(bool enabled)
 {
 	if (enabled) {
 		vasystem("systemctl reset-failed pulsar-llrpd");
-		vasystem("systemctl start pulsar-llrpd");
+		vasystem("systemctl --no-block start pulsar-llrpd");
 	} else {
-		vasystem("systemctl stop pulsar-llrpd");
+		vasystem("systemctl --no-block stop pulsar-llrpd");
 	}
 }
 
